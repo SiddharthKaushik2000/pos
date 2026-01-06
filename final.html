@@ -1,0 +1,520 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title id="pageTitle">THE FOREST LEAF MOBILE</title>
+    <style>
+        :root {
+            --dark: #1e272e; --bg: #f4f7f6;
+            --veg: #27ae60; --nonveg: #e74c3c; --egg: #f1c40f; --drink: #3498db;
+            --surface: #ffffff;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: var(--bg); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Welcome Screen Styles */
+        #welcomeScreen {
+            position: fixed; inset: 0; background: var(--dark); z-index: 2000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; text-align: center;
+        }
+        .logo-circle {
+            width: 120px; height: 120px; background: white; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; margin-bottom: 20px;
+            box-shadow: 0 0 20px rgba(39, 174, 96, 0.5);
+        }
+        .logo-text { font-size: 40px; }
+        .welcome-brand { font-size: 1.8rem; font-weight: 900; color: var(--veg); margin-bottom: 40px; letter-spacing: 1px; }
+        .welcome-btns { width: 80%; display: flex; flex-direction: column; gap: 15px; }
+        .btn-welcome { padding: 18px; border-radius: 15px; border: none; font-weight: bold; font-size: 1.1rem; cursor: pointer; }
+        .btn-start { background: var(--veg); color: white; }
+
+        /* Rest of App Styles */
+        nav { background: var(--dark); color: white; height: 60px; display: flex; align-items: center; padding: 0 15px; justify-content: space-between; border-bottom: 4px solid var(--veg); }
+        .brand { font-weight: 900; font-size: 1.1rem; color: var(--veg); text-transform: uppercase; }
+        .tab-scroller { background: #2c3e50; display: flex; gap: 8px; padding: 8px 10px 0; overflow-x: auto; white-space: nowrap; }
+        .order-tab { padding: 10px 20px; border-radius: 10px 10px 0 0; border: none; background: rgba(255,255,255,0.1); color: #bdc3c7; font-size: 13px; flex-shrink: 0; }
+        .order-tab.active { background: var(--bg); color: var(--dark); font-weight: bold; }
+        .cat-scroller { background: white; display: flex; overflow-x: auto; border-bottom: 1px solid #ddd; padding: 5px; gap: 5px; }
+        .cat-btn { padding: 10px 15px; border: none; background: #eee; border-radius: 20px; font-size: 11px; font-weight: bold; white-space: nowrap; color: #7f8c8d; }
+        .cat-btn.active { background: var(--veg); color: white; }
+        .grid { flex: 1; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; overflow-y: auto; padding-bottom: 100px; justify-content: flex-start;}
+        .card { width: calc(33.33% - 6px); aspect-ratio: 1 / 1; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); color: white; position: relative; }
+        .card.c-veg { background: var(--veg); }
+        .card.c-non { background: var(--nonveg); }
+        .card.c-egg { background: var(--egg); color: #2d3436; }
+        .card.c-drk { background: var(--drink); }
+        .card b { font-size: 10px; line-height: 1.1; margin-bottom: 4px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .price { font-weight: 900; font-size: 12px; }
+        .checkout-bar { position: fixed; bottom: 0; width: 100%; background: var(--dark); color: white; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-radius: 20px 20px 0 0; z-index: 500; }
+        .bill-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 600; display: none; flex-direction: column; }
+        .bill-header { padding: 15px; background: white; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; }
+        .bill-items { flex: 1; overflow-y: auto; padding: 15px; }
+        .b-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 10px; background: white; border-radius: 10px; }
+        .calc-panel { background: var(--dark); padding: 15px; border-radius: 20px 20px 0 0; }
+        .calc-display { background: #000; padding: 12px; border-radius: 10px; margin-bottom: 10px; text-align: right; }
+        .total-row { display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: bold; }
+        .pad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 10px; }
+        .k-btn { background: #2c3e50; border: none; color: white; padding: 12px; border-radius: 8px; font-size: 1.2rem; }
+        .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: none; z-index: 1000; padding: 10px; }
+        .modal { background: white; border-radius: 20px; padding: 20px; width: 100%; max-height: 95vh; overflow-y: auto; position: relative; }
+        .btn-main { background: var(--veg); color: white; border: none; padding: 12px 20px; border-radius: 10px; font-weight: bold; width: 100%; margin-top: 10px;}
+        .date-group { border: 1px solid #ddd; border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+        .date-header { background: #eee; padding: 12px; font-weight: bold; display: flex; justify-content: space-between; cursor: pointer; }
+        .date-content { display: none; padding: 10px; background: white; }
+        .date-content.open { display: block; }
+        .cat-edit-box { background: #f9f9f9; border: 1px solid #ddd; border-radius: 10px; padding: 10px; margin-bottom: 15px; }
+        .item-edit-row { display: grid; grid-template-columns: 2fr 1fr 1fr 40px; gap: 5px; margin-bottom: 5px; align-items: center; }
+        .item-edit-row input, .item-edit-row select { padding: 5px; font-size: 12px; border: 1px solid #ccc; border-radius: 4px; width: 100%; }
+        .btn-del { background: var(--nonveg); color: white; border: none; border-radius: 5px; padding: 5px; }
+        .close-panel-btn { position: absolute; top: 15px; right: 15px; background: var(--nonveg); color: white; border: none; width: 30px; height: 30px; border-radius: 50%; font-weight: bold; cursor: pointer; z-index: 10; }
+    </style>
+</head>
+<body>
+
+<div id="welcomeScreen">
+    <div class="logo-circle">
+        <span class="logo-text">🍃</span>
+    </div>
+    <div class="welcome-brand" id="welcomeShopName">THE FOREST LEAF</div>
+    <div class="welcome-btns">
+        <button class="btn-welcome btn-start" onclick="startDay()">START DAY</button>
+    </div>
+    <p style="margin-top: 50px; color: #666; font-size: 12px;">v2.0 Mobile POS</p>
+</div>
+
+<!-- UPDATED -->
+
+<nav>
+    <div class="brand" id="brandDisplay">THE FOREST LEAF</div>
+    <div style="display:flex; gap: 5px;">
+        <button onclick="endDay()" style="background:var(--nonveg); color:white; border:none; padding:8px 12px; border-radius:10px; font-size:11px; font-weight:bold;">END DAY</button>
+        <button onclick="showDashboard()" style="background:var(--veg); color:white; border:none; padding:8px 12px; border-radius:10px; font-size:11px; font-weight:bold;">STATS</button>
+        <button onclick="showSettings()" style="background:#4b6584; color:white; border:none; padding:8px 12px; border-radius:10px; font-size:11px; font-weight:bold;">⚙️</button>
+    </div>
+</nav>
+
+<div class="tab-scroller" id="tabBar"></div>
+<div class="cat-scroller" id="catBar"></div>
+<div class="grid" id="menuGrid"></div>
+
+<div class="checkout-bar" onclick="openBill()">
+    <div style="font-size:14px;"><span id="itemCount">0 Items</span> • <b id="floatTotal">₹0</b></div>
+    <button style="background:var(--veg); color:white; border:none; padding:8px 12px; border-radius:8px; font-weight:bold; font-size:12px;">VIEW BILL</button>
+</div>
+
+<div class="bill-overlay" id="billOverlay">
+    <div class="bill-header">
+        <button onclick="closeBill()" style="border:none; background:none; font-size: 24px;">✕</button>
+        <b>CURRENT ORDER</b>
+        <button onclick="addOrder();closeBill()" style="background:#eee; border:none; padding:8px 15px; border-radius:10px;">NEW</button>
+    </div>
+    <div class="bill-items" id="billList"></div>
+    <div class="calc-panel">
+        <div class="calc-display">
+            <div class="total-row" style="color:var(--veg)"><span>TOTAL</span><span id="grandTotal">₹0</span></div>
+            <div style="font-size: 0.9rem; color: #aaa;">CASH: <span id="cashIn">₹0</span> | <span id="retLabel">OWED</span>: <span id="cashRet">₹0</span></div>
+        </div>
+        <div class="pad-grid">
+            <button class="k-btn" onclick="press('7')">7</button><button class="k-btn" onclick="press('8')">8</button><button class="k-btn" onclick="press('9')">9</button>
+            <button class="k-btn" onclick="press('4')">4</button><button class="k-btn" onclick="press('5')">5</button><button class="k-btn" onclick="press('6')">6</button>
+            <button class="k-btn" onclick="press('1')">1</button><button class="k-btn" onclick="press('2')">2</button><button class="k-btn" onclick="press('3')">3</button>
+            <button class="k-btn" style="color:var(--nonveg)" onclick="clearCash()">C</button><button class="k-btn" onclick="press('0')">0</button>
+            <button class="k-btn" onclick="press('.')">.</button>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <button class="btn-main" style="margin:0" onclick="complete('CASH')">CASH</button>
+            <button class="btn-main" style="margin:0; background:var(--drink)" onclick="complete('UPI')">UPI</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-bg" id="mBg">
+    <div class="modal" id="mContent"></div>
+</div>
+
+<script>
+
+const DEFAULT_MENU = {
+    FOOD: [{n:"Veg Momo", p:110, t:"veg"}, {n:"Chicken Momo", p:120, t:"non"}],
+    DRINKS: [{n:"Milk Tea", p:20, t:"drk"}]
+};
+
+let MENU = JSON.parse(localStorage.getItem('fl_m_menu')) || DEFAULT_MENU;
+let shopName = localStorage.getItem('fl_m_name') || "THE FOREST LEAF";
+let orders = JSON.parse(localStorage.getItem('fl_m_orders')) || [];
+let stats = JSON.parse(localStorage.getItem('fl_m_stats')) || { cash: 0, upi: 0, total: 0 };
+let records = JSON.parse(localStorage.getItem('fl_m_records')) || [];
+let curIdx = 0, curCat = Object.keys(MENU)[0] || "", typedCash = "";
+
+function init() { 
+    updateBrandUI();
+    if(!orders.length) addOrder(); 
+    renderCats(); renderTabs(); renderGrid(); 
+}
+
+function updateBrandUI() {
+    document.getElementById('brandDisplay').innerText = shopName;
+    document.getElementById('welcomeShopName').innerText = shopName;
+    document.getElementById('pageTitle').innerText = shopName + " MOBILE";
+}
+
+function startDay() {
+    document.getElementById('welcomeScreen').style.display = 'none';
+}
+
+function openBill() { document.getElementById('billOverlay').style.display = 'flex'; }
+function closeBill() { document.getElementById('billOverlay').style.display = 'none'; }
+function addOrder() { orders.push({items: []}); curIdx = orders.length - 1; clearCash(); save(); renderTabs(); }
+
+function renderTabs() {
+    const bar = document.getElementById('tabBar');
+    bar.innerHTML = orders.map((o,i) => `<button class="order-tab ${i===curIdx?'active':''}" onclick="curIdx=${i};renderTabs();renderBill()">${i+1}</button>`).join('') + `<button onclick="addOrder()" class="order-tab">+</button>`;
+    renderBill();
+}
+
+function renderCats() { 
+    const cats = Object.keys(MENU);
+    if(cats.length > 0 && !cats.includes(curCat)) curCat = cats[0];
+    document.getElementById('catBar').innerHTML = cats.map(c => `<button class="cat-btn ${c===curCat?'active':''}" onclick="curCat='${c}';renderCats();renderGrid()">${c}</button>`).join(''); 
+}
+
+function renderGrid() {
+    const grid = document.getElementById('menuGrid');
+    if (!curCat || !MENU[curCat]) return;
+    grid.innerHTML = MENU[curCat].map(i => `
+        <div class="card c-${i.t}" onclick="addItem('${i.n}', ${i.p})">
+            <b>${i.n}</b><div class="price">₹${i.p}</div>
+        </div>`).join('');
+}
+
+function addItem(n, p) {
+    const cart = orders[curIdx].items;
+    const exist = cart.find(x => x.n === n);
+    if(exist) exist.q++; else cart.push({n, p, q: 1});
+    save(); renderBill();
+}
+
+function renderBill() {
+    const list = document.getElementById('billList');
+    let total = 0, itemsCount = 0;
+    list.innerHTML = orders[curIdx].items.map(i => { 
+        total += i.p * i.q; itemsCount += i.q;
+        return `<div class="b-row">
+            <div><b>${i.n}</b><br><small>₹${i.p} x ${i.q}</small></div>
+            <div style="display:flex;gap:10px;align-items:center">
+                <button onclick="upd('${i.n}',-1)" style="border:none; padding:8px 12px; border-radius:5px;">-</button>
+                <b>${i.q}</b>
+                <button onclick="upd('${i.n}',1)" style="border:none; padding:8px 12px; border-radius:5px;">+</button>
+            </div>
+        </div>`; 
+    }).join('');
+    document.getElementById('grandTotal').innerText = `₹${total}`;
+    document.getElementById('floatTotal').innerText = `₹${total}`;
+    document.getElementById('itemCount').innerText = `${itemsCount} Items`;
+    updateCalc();
+}
+
+function upd(n, d) {
+    const i = orders[curIdx].items.find(x => x.n === n); i.q += d;
+    if(i.q <= 0) orders[curIdx].items = orders[curIdx].items.filter(x => x.n !== n);
+    if(!orders[curIdx].items.length) { orders.splice(curIdx, 1); if(!orders.length) addOrder(); curIdx = 0; }
+    save(); renderTabs();
+}
+
+function press(k) { typedCash += k; updateCalc(); }
+function clearCash() { typedCash = ""; updateCalc(); }
+
+function updateCalc() {
+    const total = orders[curIdx].items.reduce((a,b) => a + (b.p*b.q), 0);
+    const received = parseFloat(typedCash) || 0;
+    document.getElementById('cashIn').innerText = `₹${received}`;
+    const retLabel = document.getElementById('retLabel'); const retVal = document.getElementById('cashRet');
+    if (received >= total && total > 0) { 
+        retLabel.innerText = "RETURN"; retVal.innerText = `₹${(received - total).toFixed(2)}`; retVal.style.color = "var(--veg)";
+    } else { 
+        retLabel.innerText = "OWED"; retVal.innerText = `₹${(total - received).toFixed(2)}`; retVal.style.color = "var(--nonveg)";
+    }
+}
+
+function complete(m) {
+    const total = orders[curIdx].items.reduce((a,b) => a + (b.p*b.q), 0); 
+    if(total <= 0) return;
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const date = new Date().toLocaleDateString('en-GB');
+    const soldItems = JSON.parse(JSON.stringify(orders[curIdx].items));
+    if(m === 'CASH') stats.cash += total; else stats.upi += total; stats.total += total;
+    records.unshift({ date, time, m, t: total, items: soldItems });
+    localStorage.setItem('fl_m_stats', JSON.stringify(stats)); 
+    localStorage.setItem('fl_m_records', JSON.stringify(records));
+    orders.splice(curIdx, 1); if(!orders.length) addOrder(); 
+    curIdx = 0; clearCash(); save(); renderTabs(); closeBill();
+}
+
+function showDashboard() {
+    const p70 = (stats.total * 0.7).toFixed(0);
+    const p30 = (stats.total * 0.3).toFixed(0);
+    document.getElementById('mContent').innerHTML = `
+        <button class="close-panel-btn" onclick="closeM()">✕</button>
+        <h3 style="margin:0 0 10px 0">DASHBOARD</h3>
+        <div style="background:#f1f2f6; padding:15px; border-radius:12px; margin-bottom:15px">
+            <small>TODAY REVENUE</small><br><b style="font-size:1.8rem">₹${stats.total}</b>
+            <div style="display:flex; justify-content:space-between; margin-top:5px; font-size:12px">
+                <span>Cash: ₹${stats.cash}</span><span>UPI: ₹${stats.upi}</span>
+            </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div style="background:var(--veg); color:white; padding:10px; border-radius:10px; font-size:12px">Profit (70%)<br><b>₹${p70}</b></div>
+            <div style="background:var(--nonveg); color:white; padding:10px; border-radius:10px; font-size:12px">Cost (30%)<br><b>₹${p30}</b></div>
+        </div>
+        <div style="margin-top:20px;">
+            <small style="font-weight:bold; color:#7f8c8d;">SALES RECORDS</small>
+            <div id="recordsContainer" style="margin-top:10px;"></div>
+        </div>
+        <button class="btn-main" style="background:var(--drink); margin-top:20px;" onclick="copyTodayRecords()">COPY RECORDS</button>
+    `;
+    renderDetailedRecords();
+    document.getElementById('mBg').style.display = 'block';
+}
+
+// Add this to your global variables at the top
+let shopLogo = localStorage.getItem('fl_m_logo') || "";
+
+// Update the updateBrandUI to show the logo if it exists
+function updateBrandUI() {
+    document.getElementById('brandDisplay').innerText = shopName;
+    document.getElementById('welcomeShopName').innerText = shopName;
+    document.title = shopName + " MOBILE";
+    
+    // Update Logo Circle in Welcome Screen
+    const logoCircle = document.querySelector('.logo-circle');
+    if (shopLogo) {
+        logoCircle.innerHTML = `<img src="${shopLogo}" style="width:100%; height:100%; border-radius:50%; object-fit:cover;">`;
+    } else {
+        logoCircle.innerHTML = `<span class="logo-text">🍃</span>`;
+    }
+}
+
+function showSettings() {
+    let html = `
+        <button class="close-panel-btn" onclick="closeM()">✕</button>
+        <h3 style="margin:0 0 15px 0">SETTINGS</h3>
+        
+        <div style="margin-bottom:15px">
+            <label style="font-size:12px; font-weight:bold">SHOP LOGO</label>
+            <div style="display:flex; align-items:center; gap:15px; margin-top:5px;">
+                <div id="logoPreview" style="width:60px; height:60px; border:2px dashed #ccc; border-radius:50%; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                    ${shopLogo ? `<img src="${shopLogo}" style="width:100%; height:100%; object-fit:cover;">` : 'No Logo'}
+                </div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:5px;">
+                    <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="handleLogoUpload(event)">
+                    <button class="btn-main" style="margin:0; font-size:11px; padding:8px;" onclick="document.getElementById('logoInput').click()">UPLOAD LOGO</button>
+                    <button class="btn-main" style="margin:0; font-size:11px; padding:8px; background:var(--nonveg)" onclick="deleteLogo()">DELETE LOGO</button>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-bottom:15px">
+            <label style="font-size:12px; font-weight:bold">SHOP NAME</label>
+            <input type="text" id="editShopName" style="width:100%; padding:10px; border-radius:8px; border:1px solid #ddd" value="${shopName}">
+        </div>
+        <hr>
+        <h4 style="margin:10px 0">MANAGE MENU</h4>
+        <div id="editorCategories"></div>
+        <button class="btn-main" style="background:#4b6584" onclick="addCategoryPrompt()">+ ADD CATEGORY</button>
+        <button class="btn-main" onclick="saveMenuSettings()">SAVE ALL CHANGES</button>
+        <button class="btn-main" style="background:#eee; color:#c0392b" onclick="resetSalesRecords()">RESET SALES RECORDS</button>
+    `;
+    document.getElementById('mContent').innerHTML = html;
+    renderEditorCategories();
+    document.getElementById('mBg').style.display = 'block';
+}
+
+function handleLogoUpload(event) {
+    const file = event.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            shopLogo = e.target.result;
+            document.getElementById('logoPreview').innerHTML = `<img src="${shopLogo}" style="width:100%; height:100%; object-fit:cover;">`;
+            localStorage.setItem('fl_m_logo', shopLogo);
+            updateBrandUI();
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+function deleteLogo() {
+    if(confirm("Remove logo?")) {
+        shopLogo = "";
+        localStorage.removeItem('fl_m_logo');
+        document.getElementById('logoPreview').innerHTML = 'No Logo';
+        updateBrandUI();
+    }
+}
+
+function renderEditorCategories() {
+    const container = document.getElementById('editorCategories');
+    container.innerHTML = Object.keys(MENU).map(catName => `
+        <div class="cat-edit-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <b>${catName}</b>
+                <button class="btn-del" onclick="deleteCategory('${catName}')">🗑️</button>
+            </div>
+            <div id="items-for-${catName}">
+                ${MENU[catName].map((item, idx) => `
+                    <div class="item-edit-row">
+                        <input type="text" value="${item.n}" onchange="updateItem('${catName}', ${idx}, 'n', this.value)">
+                        <input type="number" value="${item.p}" onchange="updateItem('${catName}', ${idx}, 'p', this.value)">
+                        <select onchange="updateItem('${catName}', ${idx}, 't', this.value)">
+                            <option value="veg" ${item.t==='veg'?'selected':''}>Veg</option>
+                            <option value="non" ${item.t==='non'?'selected':''}>Non</option>
+                            <option value="egg" ${item.t==='egg'?'selected':''}>Egg</option>
+                            <option value="drk" ${item.t==='drk'?'selected':''}>Drink</option>
+                        </select>
+                        <button class="btn-del" onclick="deleteItem('${catName}', ${idx})">×</button>
+                    </div>
+                `).join('')}
+            </div>
+            <button onclick="addItemToCat('${catName}')" style="font-size:11px; padding:5px; margin-top:5px; border:none; background:#eee; width:100%; border-radius:5px">+ Add Item</button>
+        </div>
+    `).join('');
+}
+
+function addCategoryPrompt() {
+    const name = prompt("Enter Category Name:");
+    if (name && !MENU[name]) { MENU[name] = []; renderEditorCategories(); }
+}
+function deleteCategory(cat) { if(confirm(`Delete ${cat}?`)) { delete MENU[cat]; renderEditorCategories(); } }
+function addItemToCat(cat) { MENU[cat].push({n: "New Item", p: 0, t: "veg"}); renderEditorCategories(); }
+function updateItem(cat, idx, key, val) { MENU[cat][idx][key] = key === 'p' ? parseFloat(val) : val; }
+function deleteItem(cat, idx) { MENU[cat].splice(idx, 1); renderEditorCategories(); }
+
+function saveMenuSettings() {
+    shopName = document.getElementById('editShopName').value;
+    localStorage.setItem('fl_m_name', shopName);
+    localStorage.setItem('fl_m_menu', JSON.stringify(MENU));
+    updateBrandUI(); renderCats(); renderGrid(); alert("Saved!"); closeM();
+}
+
+// Fixed to only delete records and stats, keeping the menu
+function resetSalesRecords() { 
+    if(confirm('Are you sure? This will delete all sales history and stats, but your MENU will stay safe.')) { 
+        records = [];
+        stats = { cash: 0, upi: 0, total: 0 };
+        orders = [];
+        localStorage.setItem('fl_m_records', JSON.stringify(records));
+        localStorage.setItem('fl_m_stats', JSON.stringify(stats));
+        localStorage.setItem('fl_m_orders', JSON.stringify(orders));
+        alert("Sales records cleared!");
+        location.reload(); 
+    } 
+}
+
+function renderDetailedRecords() {
+    const container = document.getElementById('recordsContainer');
+    if (records.length === 0) { container.innerHTML = '<div style="text-align:center; padding:20px;">No records</div>'; return; }
+    const grouped = {};
+    records.forEach(r => {
+        if (!grouped[r.date]) grouped[r.date] = { total: 0, items: {} };
+        grouped[r.date].total += r.t;
+        r.items.forEach(it => {
+            if (!grouped[r.date].items[it.n]) grouped[r.date].items[it.n] = { q: 0 };
+            grouped[r.date].items[it.n].q += it.q;
+        });
+    });
+
+    container.innerHTML = Object.keys(grouped).map(date => {
+        const d = grouped[date];
+        return `
+            <div class="date-group">
+                <div class="date-header" onclick="this.nextElementSibling.classList.toggle('open')">
+                    <span>${date}</span> <span>₹${d.total} ▾</span>
+                </div>
+                <div class="date-content">
+                    ${Object.entries(d.items).map(([name, data]) => `<div style="display:flex; justify-content:space-between; font-size:12px"><span>${data.q}x ${name}</span></div>`).join('')}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function copyTodayRecords() {
+    const dateStr = new Date().toLocaleDateString('en-GB');
+    const p70 = (stats.total * 0.7).toFixed(0);
+    const p30 = (stats.total * 0.3).toFixed(0);
+
+    // Header and Stats
+    let report = `${shopName}\n`;
+    report += `Report: ${dateStr}\n`;
+    report += `----------------------------------------------------------------------\n`;
+    report += `Total: ₹${stats.total}\n`;
+    report += `UPI: ₹${stats.upi}\n`;
+    report += `Cash: ₹${stats.cash}\n`;
+    report += `Profit: ₹${p70}\n`;
+    report += `Cost: ₹${p30}\n`;
+    report += `----------------------------------------------------------------------\n`;
+
+    // Itemized Sales (Filtering records for today only)
+    const todayItems = {};
+    records.forEach(r => {
+        if (r.date === dateStr) {
+            r.items.forEach(it => {
+                if (!todayItems[it.n]) todayItems[it.n] = { q: 0, total: 0 };
+                todayItems[it.n].q += it.q;
+                todayItems[it.n].total += (it.p * it.q);
+            });
+        }
+    });
+
+    const itemLines = Object.entries(todayItems).map(([name, data]) => {
+        return `${data.q} x ${name} - ₹${data.total}`;
+    });
+
+    if (itemLines.length > 0) {
+        report += itemLines.join('\n');
+    } else {
+        report += "No sales recorded today.";
+    }
+
+    navigator.clipboard.writeText(report).then(() => {
+        alert("Report copied to clipboard!");
+    }).catch(err => {
+        alert("Failed to copy report.");
+    });
+}
+
+function closeM() { document.getElementById('mBg').style.display = 'none'; }
+function save() { localStorage.setItem('fl_m_orders', JSON.stringify(orders)); }
+init();
+
+function endDay() {
+    // 1. Ask for confirmation so you don't click it by mistake
+    if (confirm("End Day? This will reset today's revenue stats and clear active orders, but your history is safe in Records.")) {
+        
+        // 2. Reset the today's revenue counters to 0
+        stats = { cash: 0, upi: 0, total: 0 };
+        localStorage.setItem('fl_m_stats', JSON.stringify(stats));
+
+        // 3. Clear all active orders/tabs
+        orders = [{items: []}];
+        curIdx = 0;
+        localStorage.setItem('fl_m_orders', JSON.stringify(orders));
+
+        // 4. Update the screen and go back to the Start/Welcome page
+        renderTabs();
+        renderBill();
+        document.getElementById('welcomeScreen').style.display = 'flex';
+        
+        alert("Day Ended. Daily stats reset.");
+    }
+}
+
+</script>
+</body>
+</html>
